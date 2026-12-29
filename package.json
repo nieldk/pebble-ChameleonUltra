@@ -1,0 +1,17 @@
+{
+  "name": "phreakbyte-pebble",
+  "author": "nieldk",
+  "version": "0.2.0",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "pebble": {
+    "displayName": "Phreakbyte",
+    "uuid": "30251c86-2f9f-48ed-8d31-e8fc537dc6b1",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": ["aplite"],
+    "watchapp": { "watchface": false },
+    "messageKeys": ["CMD", "TEXT", "SMALL"],
+    "resources": { "media": [] }
+  }
+}
