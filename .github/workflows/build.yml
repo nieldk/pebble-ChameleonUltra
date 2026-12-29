@@ -16,6 +16,8 @@ jobs:
 
       # setup-uv has no major tags, pin the release
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
 
       # pebble-tool supports Python 3.10 to 3.13
       - name: Install Pebble SDK
