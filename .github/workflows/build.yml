@@ -1,0 +1,35 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pbw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # setup-uv has no major tags, pin the release
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      # pebble-tool supports Python 3.10 to 3.13
+      - name: Install Pebble SDK
+        run: |
+          uv tool install pebble-tool --python 3.13
+          pebble sdk install latest
+
+      - name: Build
+        run: |
+          pebble build
+          cp build/*.pbw phreakbyte-pebble.pbw
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phreakbyte-pebble
+          path: phreakbyte-pebble.pbw
+          if-no-files-found: error
