@@ -1,4 +1,5 @@
 #include <pebble.h>
+#include "hexview.h"
 
 #define CMD_SCAN 1
 #define CMD_NEXT 2
@@ -9,10 +10,27 @@ static TextLayer *s_text;
 static BitmapLayer *s_logo_layer;
 static GBitmap *s_logo;
 static char s_buf[200];
+static Layer *s_hex;
 
 static void show(const char *msg) {
     snprintf(s_buf, sizeof(s_buf), "%s", msg);
     text_layer_set_text(s_text, s_buf);
+}
+
+static void hex_pixel(void *ctx, int x, int y) {
+    graphics_draw_pixel(ctx, GPoint(x, y));
+}
+
+static void hex_update(Layer *layer, GContext *ctx) {
+    graphics_context_set_stroke_color(ctx, GColorBlack);
+    hexview_draw(s_buf, hex_pixel, ctx);
+}
+
+// block data is drawn by s_hex, everything else by s_text
+static void set_data(bool on) {
+    layer_set_hidden(s_hex, !on);
+    layer_set_hidden(text_layer_get_layer(s_text), on);
+    layer_mark_dirty(s_hex);
 }
 
 // logo on top, text centred below; data screens use the full window
@@ -56,13 +74,13 @@ static void inbox_received(DictionaryIterator *it, void *ctx) {
         Tuple *small = dict_find(it, MESSAGE_KEY_SMALL);
         Tuple *logo = dict_find(it, MESSAGE_KEY_LOGO);
         set_logo(logo && logo->value->int32);
-        text_layer_set_font(s_text, fonts_get_system_font(
-            small && small->value->int32 ? FONT_KEY_GOTHIC_14 : FONT_KEY_GOTHIC_24_BOLD));
         show(t->value->cstring);
+        set_data(small && small->value->int32);
     }
 }
 
 static void outbox_failed(DictionaryIterator *it, AppMessageResult reason, void *ctx) {
+    set_data(false);
     set_logo(true);
     show("Phone not reachable");
 }
@@ -76,6 +94,10 @@ static void window_load(Window *window) {
     s_logo_layer = bitmap_layer_create(GRect(0, 8, 144, 54));
     bitmap_layer_set_bitmap(s_logo_layer, s_logo);
     layer_add_child(root, bitmap_layer_get_layer(s_logo_layer));
+    s_hex = layer_create(layer_get_bounds(root));
+    layer_set_update_proc(s_hex, hex_update);
+    layer_add_child(root, s_hex);
+    set_data(false);
     set_logo(true);
     show("SELECT: read");
 }
@@ -84,6 +106,7 @@ static void window_unload(Window *window) {
     text_layer_destroy(s_text);
     bitmap_layer_destroy(s_logo_layer);
     gbitmap_destroy(s_logo);
+    layer_destroy(s_hex);
 }
 
 int main(void) {
