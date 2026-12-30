@@ -1,6 +1,10 @@
 var BRIDGE = 'http://127.0.0.1:8765';
 var CMD_SCAN = 1;
 var CMD_NEXT = 2;
+var CMD_PREV = 3;
+var CMD_NEXT_JUMP = 4;
+var CMD_PREV_JUMP = 5;
+var JUMP = 5;   // pages per long-press
 
 var card = null;   // last scan
 var cache = {};    // page -> text
@@ -26,6 +30,10 @@ function show(text, small, logo) {
 // status screen, no card data
 function status(text) {
     show(text, false, true);
+}
+
+function vibrate() {
+    Pebble.sendAppMessage({ VIBE: 1 });
 }
 
 function fail(text) {
@@ -82,6 +90,22 @@ function format(r) {
     return text;
 }
 
+// moves by delta pages, clamped to the card; a buzz if already at that edge
+function move(delta) {
+    var target = page + delta;
+    if (target > card.pages - 1) {
+        target = card.pages - 1;
+    }
+    if (target < -1) {
+        target = -1;
+    }
+    if (target === page) {
+        vibrate();
+        return;
+    }
+    open(target);
+}
+
 function open(p) {
     if (p < 0) {
         info();
@@ -121,9 +145,14 @@ Pebble.addEventListener('appmessage', function (e) {
     if (cmd === CMD_SCAN) {
         scan();
     } else if (card && card.pages) {
-        var p = cmd === CMD_NEXT ? page + 1 : page - 1;
-        if (p < card.pages) {
-            open(p);
+        if (cmd === CMD_NEXT) {
+            move(1);
+        } else if (cmd === CMD_PREV) {
+            move(-1);
+        } else if (cmd === CMD_NEXT_JUMP) {
+            move(JUMP);
+        } else if (cmd === CMD_PREV_JUMP) {
+            move(-JUMP);
         }
     }
 });

@@ -4,6 +4,8 @@
 #define CMD_SCAN 1
 #define CMD_NEXT 2
 #define CMD_PREV 3
+#define CMD_NEXT_JUMP 4
+#define CMD_PREV_JUMP 5
 
 static Window *s_window;
 static TextLayer *s_text;
@@ -62,13 +64,29 @@ static void up_click(ClickRecognizerRef ref, void *ctx) {
     request(CMD_PREV);
 }
 
+static void down_long_click(ClickRecognizerRef ref, void *ctx) {
+    request(CMD_NEXT_JUMP);
+}
+
+static void up_long_click(ClickRecognizerRef ref, void *ctx) {
+    request(CMD_PREV_JUMP);
+}
+
 static void click_config(void *ctx) {
     window_single_click_subscribe(BUTTON_ID_SELECT, select_click);
     window_single_click_subscribe(BUTTON_ID_DOWN, down_click);
     window_single_click_subscribe(BUTTON_ID_UP, up_click);
+    // held past 500ms: jump several pages instead of one
+    window_long_click_subscribe(BUTTON_ID_DOWN, 500, down_long_click, NULL);
+    window_long_click_subscribe(BUTTON_ID_UP, 500, up_long_click, NULL);
 }
 
 static void inbox_received(DictionaryIterator *it, void *ctx) {
+    // boundary hit: no TEXT change, just a short buzz
+    Tuple *vibe = dict_find(it, MESSAGE_KEY_VIBE);
+    if (vibe) {
+        vibes_short_pulse();
+    }
     Tuple *t = dict_find(it, MESSAGE_KEY_TEXT);
     if (t) {
         Tuple *small = dict_find(it, MESSAGE_KEY_SMALL);

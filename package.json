@@ -1,7 +1,7 @@
 {
   "name": "phreakbyte-pebble",
   "author": "nieldk",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "keywords": ["pebble-app"],
   "private": true,
   "pebble": {
@@ -11,7 +11,7 @@
     "enableMultiJS": true,
     "targetPlatforms": ["aplite"],
     "watchapp": { "watchface": false },
-    "messageKeys": ["CMD", "TEXT", "SMALL", "LOGO"],
+    "messageKeys": ["CMD", "TEXT", "SMALL", "LOGO", "VIBE"],
     "resources": {
       "media": [
         { "type": "bitmap", "name": "MENU_ICON", "file": "images/menu_icon.png", "menuIcon": true },
