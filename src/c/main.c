@@ -6,11 +6,21 @@
 
 static Window *s_window;
 static TextLayer *s_text;
+static BitmapLayer *s_logo_layer;
+static GBitmap *s_logo;
 static char s_buf[200];
 
 static void show(const char *msg) {
     snprintf(s_buf, sizeof(s_buf), "%s", msg);
     text_layer_set_text(s_text, s_buf);
+}
+
+// logo on top, text centred below; data screens use the full window
+static void set_logo(bool on) {
+    GRect b = layer_get_bounds(window_get_root_layer(s_window));
+    layer_set_hidden(bitmap_layer_get_layer(s_logo_layer), !on);
+    layer_set_frame(text_layer_get_layer(s_text), on ? GRect(0, 72, b.size.w, b.size.h - 72) : b);
+    text_layer_set_text_alignment(s_text, on ? GTextAlignmentCenter : GTextAlignmentLeft);
 }
 
 static void request(uint8_t cmd) {
@@ -44,6 +54,8 @@ static void inbox_received(DictionaryIterator *it, void *ctx) {
     Tuple *t = dict_find(it, MESSAGE_KEY_TEXT);
     if (t) {
         Tuple *small = dict_find(it, MESSAGE_KEY_SMALL);
+        Tuple *logo = dict_find(it, MESSAGE_KEY_LOGO);
+        set_logo(logo && logo->value->int32);
         text_layer_set_font(s_text, fonts_get_system_font(
             small && small->value->int32 ? FONT_KEY_GOTHIC_14 : FONT_KEY_GOTHIC_24_BOLD));
         show(t->value->cstring);
@@ -51,6 +63,7 @@ static void inbox_received(DictionaryIterator *it, void *ctx) {
 }
 
 static void outbox_failed(DictionaryIterator *it, AppMessageResult reason, void *ctx) {
+    set_logo(true);
     show("Phone not reachable");
 }
 
@@ -59,11 +72,18 @@ static void window_load(Window *window) {
     s_text = text_layer_create(layer_get_bounds(root));
     text_layer_set_font(s_text, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD));
     layer_add_child(root, text_layer_get_layer(s_text));
-    show("Phreakbyte\nSELECT: read");
+    s_logo = gbitmap_create_with_resource(RESOURCE_ID_LOGO);
+    s_logo_layer = bitmap_layer_create(GRect(0, 8, 144, 54));
+    bitmap_layer_set_bitmap(s_logo_layer, s_logo);
+    layer_add_child(root, bitmap_layer_get_layer(s_logo_layer));
+    set_logo(true);
+    show("SELECT: read");
 }
 
 static void window_unload(Window *window) {
     text_layer_destroy(s_text);
+    bitmap_layer_destroy(s_logo_layer);
+    gbitmap_destroy(s_logo);
 }
 
 int main(void) {

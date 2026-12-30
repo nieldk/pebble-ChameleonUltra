@@ -19,13 +19,18 @@ function token() {
     return t;
 }
 
-function show(text, small) {
-    Pebble.sendAppMessage({ TEXT: text.substring(0, 199), SMALL: small ? 1 : 0 });
+function show(text, small, logo) {
+    Pebble.sendAppMessage({ TEXT: text.substring(0, 199), SMALL: small ? 1 : 0, LOGO: logo ? 1 : 0 });
+}
+
+// status screen, no card data
+function status(text) {
+    show(text, false, true);
 }
 
 function fail(text) {
     busy = false;
-    show(text);
+    status(text);
 }
 
 function get(path, done) {
@@ -61,7 +66,7 @@ function scan() {
     show('Reading...');
     get('/scan?t=' + token(), function (r) {
         if (!r.ok) {
-            show(r.err);
+            status(r.err);
             return;
         }
         card = r;
@@ -92,7 +97,7 @@ function open(p) {
         page = p;
         if (r.ok && r.uid !== card.uid) {
             card = null;
-            show('Card changed\nSELECT: read');
+            status('Card changed\nSELECT: read');
         } else if (!r.ok) {
             show('Page ' + (p + 1) + '\n' + r.err);
         } else {
@@ -104,7 +109,7 @@ function open(p) {
 
 Pebble.addEventListener('ready', function () {
     get('/ping', function () {
-        show('Bridge OK\nSELECT: read');
+        status('Bridge OK\nSELECT: read');
     });
 });
 
